@@ -1,92 +1,109 @@
 # Signal-Based Prospecting Engine
 
-A no-code GTM prospecting workflow built in Clay to identify US-based B2B SaaS companies and prioritize them using two buying signals: **hiring activity** and **funding information**.
+> A no-code GTM prospecting engine that combines hiring activity and funding recency to identify timely prospecting opportunities among U.S. B2B SaaS-oriented companies.
 
-## Project objective
+## Overview
+Traditional company lists explain who an account is, but often not why it may be worth contacting now. This project adds two observable signals—relevant hiring activity and recent funding information—and converts returned enrichment into structured labels, scores and a reviewable prospect list.
 
-Build a repeatable company-prospecting workflow that:
-1. Sources a focused company list.
-2. Preserves the original source data.
-3. Cleans and checks company records.
-4. enriches a subset of companies with hiring and funding information.
-5. Converts raw enrichment outputs into usable signal labels.
-6. Combines signals into a prioritization score and a filtered prospect list.
+## Business problem
+GTM teams need a reason to prioritize an account beyond firmographic fit. Hiring for sales, marketing and revenue roles can indicate team investment; funding information can indicate a potential growth event. Neither signal guarantees buying intent, so the workflow keeps coverage limits and unknown states visible.
 
-## Tools
+## Dataset and ICP
 
-- **Clay** — company sourcing, data cleanup, enrichment, formulas, and table views.
-- **GitHub** — project documentation and portfolio presentation.
-- **Canva** — project carousel.
-- **LinkedIn** — project announcement.
-
-## Dataset and scope
-
-| Item | Result |
-|---|---:|
-| Company records sourced | 200 |
-| Target geography | United States |
-| Target company size | 11–200 employees (11–50 and 51–200 bands) |
-| Target category | Software Development / B2B SaaS-oriented companies |
+| Attribute | Scope |
+|---|---|
+| Geography | United States |
+| Company size | 11–200 employees |
+| Category | Software Development / B2B SaaS-oriented |
+| Companies sourced | 200 |
 | Hiring enrichment | 200 company rows |
 | Funding enrichment | 30 company rows |
+| Final filtered sample | 3 Medium-priority companies |
+
+## Solution architecture
+
+~~~mermaid
+flowchart TD
+ A["Clay company discovery"] --> B["200 U.S. software companies"]
+ B --> C["Preserve raw table"]
+ C --> D["Clean names and normalize domains"]
+ D --> E["Hiring enrichment across 200 rows"]
+ D --> F["Funding enrichment on 30-row sample"]
+ E --> G["Hiring signal classification"]
+ F --> H["Funding recency classification"]
+ G --> I["Combined signal"]
+ H --> I
+ I --> J["Signal score"]
+ J --> K["Priority level"]
+ K --> L["Filtered prospect view"]
+~~~
+
+## GTM workflow
+1. **Discover accounts:** source 200 U.S. software-development companies in the selected employee bands.
+2. **Preserve source data:** retain the raw company table separately from the working table.
+3. **Clean and QA:** clean company names, normalize domains and check duplicates. The 200-row duplicate check returned zero duplicate domains; a small number of records had missing domains.
+4. **Research hiring:** search for active sales, business development, account executive, demand generation, revenue operations and marketing roles using selected U.S. and 30-day filters.
+5. **Research funding:** enrich a 30-company sample because of credit constraints.
+6. **Classify signals:** convert raw hiring and funding outputs into labels, including Unknown / Review when evidence is unavailable.
+7. **Combine and score:** create combined-signal categories, calculate a score and assign priority.
+8. **Review the final view:** inspect the High / Medium filtered output.
+
+## Results
+
+| Metric | Observed result |
+|---|---:|
+| Companies sourced | 200 |
+| Hiring enrichment rows | 200 |
+| Companies with at least one matching job | 17 |
+| Matching job openings returned | 39 |
+| Funding enrichment sample | 30 |
 | Final filtered prospects | 3 |
-| Final prospects' priority | Medium |
 
-The company list was sourced using Clay's company discovery workflow. The original imported dataset was retained in a separate **Raw table**. Enrichment and formulas were performed in the **Company Discovery** table.
+The 39 returned openings were distributed as follows: 8 companies had 1 opening, 4 had 2, 2 had 3, 1 had 4, 1 had 6 and 1 had 7.
 
-## Workflow summary
+### Final filtered prospect sample
 
-1. **Company discovery:** sourced 200 US software-development companies in the selected employee-size bands.
-2. **Raw-data preservation:** retained the imported source table unchanged as the baseline.
-3. **Data cleanup:** normalized company names and domains, then checked normalized domains for duplicates. No duplicate domains were found in the 200-row check. A small number of records had missing domain values and were retained rather than silently deleted.
-4. **Hiring signals:** ran the active-job-openings enrichment across the 200-company table using sales, business development, demand generation, revenue operations, and marketing-related job-title keywords. The returned job count and job details were converted into hiring signal labels.
-5. **Funding signals:** ran the company-latest-funding enrichment on a 30-row sample due to credit limits. Selected outputs included company name, total funding, last funding type, and latest funding date. A formula-based funding label classified records as `Recent Funding`, `Not Recent`, or `Unknown`.
-6. **Signal combination:** combined hiring and funding labels into categories such as `Hiring Only`, `Funding Only`, `Both Signals`, `No Signal`, and `Needs Review`.
-7. **Scoring and prioritization:** created a signal score and priority level from the combined signal. The observed output included a score of 75 for `Funding Only` and 50 for `No Signal`; unknown/incomplete signal data was marked `Review`.
-8. **Final prospects:** created a filtered table for High and Medium priority. Three records appeared in the final view: AmplifAI, Dapta, and Recall.ai. Each had `Funding Only`, a score of 75, and `Medium` priority.
-
-## Final prospect sample
-
-| Company | Combined signal | Signal score | Priority |
+| Company | Combined signal | Score | Priority |
 |---|---|---:|---|
 | AmplifAI | Funding Only | 75 | Medium |
 | Dapta | Funding Only | 75 | Medium |
 | Recall.ai | Funding Only | 75 | Medium |
 
-## Important data limitations
+These three records are the results of the current enriched sample and filter. They are not proof that only three companies in the full 200-row universe have potential.
 
-- Funding enrichment was run on **30 of the 200 companies**, not the full dataset. The final three prospects are therefore the results of the enriched sample and current filter, not a complete ranking of all 200 companies.
-- A funding enrichment result being returned does not by itself prove that a company raised money recently. The workflow used the returned funding date and a formula label; verify dates and source records before outreach.
-- `Unknown` / `Needs Review` means the required signal information was unavailable or incomplete. It must not be treated as `No Signal`.
-- A job count of zero means no matching job opening was returned under the selected keywords, US location, and 30-day posting window. It does not prove the company has no open roles at all.
-- The final table contains three Medium-priority companies. Do not describe them as High-priority leads or claim that the workflow found only three qualifying companies in the full 200-row dataset.
-
-## Repository structure
-
-```text
-signal-based-prospecting-engine/
-├── README.md
-├── docs/
-│   ├── architecture.md
-│   ├── scoring-methodology.md
-│   └── validation-and-limitations.md
-└── assets/
-    ├── canva-carousel.md
-    ├── linkedin-announcement.md
-    └── screenshots/
-        └── README.md
-```
+## Signal logic
+- **Hiring signal:** selected role keywords, U.S. location and a 30-day posting window. A returned count of zero means no matching opening was returned under those filters; it does not prove the company has no open roles.
+- **Funding signal:** funding enrichment was limited to 30 companies. The workflow classified the returned latest funding date relative to the project cutoff as Recent Funding, Not Recent or Unknown.
+- **Score interpretation:** the implemented signal score used a 50-point base, added points for hiring signal strength and recent funding, and returned Review when funding status was Unknown. A Funding Only record scored 75 in the observed final sample.
 
 ## What this project demonstrates
+Signal-led account research; multi-table company data operations; hiring and funding enrichment in Clay; conversion of enrichment into structured labels; combining signals into prioritization; credit-aware coverage and honest qualification boundaries.
 
-- No-code GTM data operations in Clay.
-- Company sourcing and ICP-oriented filtering.
-- Data normalization and deduplication checks.
-- Hiring and funding signal enrichment.
-- Formula-based signal classification.
-- Signal combination and lead prioritization.
-- Responsible documentation of enrichment coverage and data limitations.
+## Limitations and assumptions
+- Funding enrichment covered 30 of 200 companies.
+- Hiring results depend on provider coverage, selected job-title keywords, U.S. location and 30-day window.
+- A zero returned job count is not proof that a company is not hiring.
+- Funding data should be checked against source records before outreach.
+- Unknown / Needs Review must not be interpreted as No Signal.
+- The three final prospects were all Medium priority, not High.
+- No outreach, meetings, pipeline or revenue outcomes were measured.
 
-## Reproduction notes
+## Tools
+Clay for sourcing, enrichment, formulas and views; Mermaid for architecture; GitHub for documentation; Canva and LinkedIn for portfolio communication.
 
-Use a fresh Clay workbook and reproduce the same company filters and enrichment settings. Provider coverage, job postings, funding records, and credit costs may change over time. Preserve a raw source table, verify the actual enrichment cost before running, and enrich only the number of rows your credit budget supports.
+## Repository guide
+- [Architecture](architecture.md)
+- [Scoring methodology](scoring-methodology.md)
+- [Validation and limitations](validation-and-limitations.md)
+- [Carousel content](canva-carousel.md)
+- [Data model](docs/data-model.md)
+
+## Future improvements
+1. Expand funding enrichment to a larger sample.
+2. Add source URLs and research timestamps to signal records.
+3. Add evidence-quality and freshness fields.
+4. Add decision-maker discovery after account prioritization.
+5. Revisit signal weights using observed outcomes once outreach data exists.
+
+---
+**Project:** GTM Engineering Portfolio — Project 03
